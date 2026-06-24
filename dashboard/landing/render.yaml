@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: fast-landing
+    runtime: static
+    staticPublishPath: .
+    buildCommand: ""
