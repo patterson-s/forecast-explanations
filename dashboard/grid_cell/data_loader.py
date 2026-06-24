@@ -38,7 +38,6 @@ def _get_database_url() -> str:
 class GridForecastDataLoader:
     def __init__(self):
         self.database_url = _get_database_url()
-        self._historical: Optional[pd.DataFrame] = None
         self._grid_meta: Optional[pd.DataFrame] = None
         self._forecast_cache: Dict[Tuple[int, str], pd.DataFrame] = {}
 
@@ -57,17 +56,14 @@ class GridForecastDataLoader:
                 conn.close()
         return self._grid_meta
 
-    def _load_historical(self) -> pd.DataFrame:
-        if self._historical is None:
-            conn = self._connect()
-            try:
-                self._historical = pd.read_sql(
-                    "SELECT gid, month_id, fatalities FROM historical_observations ORDER BY gid, month_id",
-                    conn,
-                )
-            finally:
-                conn.close()
-        return self._historical
+    def _get_grid_historical(self, conn, gid: int) -> pd.DataFrame:
+        # Scoped to one grid (~70 rows, indexed on gid) rather than loading the
+        # full 878,370-row table -- that one-time full load was the cause of the
+        # severe lag/timeout risk on the first detail-page click.
+        return pd.read_sql(
+            "SELECT month_id, fatalities FROM historical_observations WHERE gid = %(gid)s ORDER BY month_id",
+            conn, params={"gid": gid},
+        )
 
     def get_available_month_ids(self) -> List[int]:
         return CANONICAL_MONTH_IDS
@@ -110,11 +106,9 @@ class GridForecastDataLoader:
                 "SELECT bluf_text, context, generated_at FROM explanations WHERE gid = %(gid)s AND month_id = %(month_id)s",
                 conn, params={"gid": gid, "month_id": month_id},
             )
+            grid_historical = self._get_grid_historical(conn, gid)
         finally:
             conn.close()
-
-        historical = self._load_historical()
-        grid_historical = historical[historical["gid"] == gid].sort_values("month_id")
 
         neighbor_gids = list(meta_row["neighbor_gids"]) if meta_row["neighbor_gids"] is not None else []
         neighbor_summary = self.get_grid_summary(month_id, "baseline")
