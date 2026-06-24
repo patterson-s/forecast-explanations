@@ -28,8 +28,7 @@ def route(pathname):
 def update_map(month_id, variant, color_mode):
     loader = get_loader()
     df = loader.get_grid_summary(month_id, variant)
-    geojson = loader.get_geojson()
-    return build_map_figure(df, geojson, color_mode)
+    return build_map_figure(df, color_mode)
 
 
 @app.callback(

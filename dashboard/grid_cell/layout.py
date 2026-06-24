@@ -17,12 +17,19 @@ _RISK_COLORS = {
 }
 
 
-def build_map_figure(df, geojson, color_mode: str) -> go.Figure:
+# Served by Dash's built-in /assets/ static route. Passing this as a URL (rather
+# than the loaded dict) means the browser fetches+caches the 2.6MB file ONCE,
+# instead of it being re-embedded in every callback response -- inlining it was
+# the cause of the severe lag on every click.
+_GEOJSON_URL = "/assets/grid_cells.geojson"
+
+
+def build_map_figure(df, color_mode: str) -> go.Figure:
     if color_mode == "risk_category":
         df = df.copy()
         df["color_value"] = df["risk_category"].map(lambda c: list(_RISK_COLORS.keys()).index(c) if c in _RISK_COLORS else 0)
         trace = go.Choroplethmapbox(
-            geojson=geojson, locations=df["gid"], z=df["color_value"],
+            geojson=_GEOJSON_URL, locations=df["gid"], z=df["color_value"],
             featureidkey="properties.gid",
             colorscale=[[i / (len(_RISK_COLORS) - 1), c] for i, c in enumerate(_RISK_COLORS.values())],
             zmin=0, zmax=len(_RISK_COLORS) - 1,
@@ -37,7 +44,7 @@ def build_map_figure(df, geojson, color_mode: str) -> go.Figure:
         if color_mode == "log":
             values = np.log1p(values)
         trace = go.Choroplethmapbox(
-            geojson=geojson, locations=df["gid"], z=values,
+            geojson=_GEOJSON_URL, locations=df["gid"], z=values,
             featureidkey="properties.gid",
             colorscale="YlOrRd", marker_line_width=0, marker_opacity=0.85,
             customdata=df[["country_name", "risk_category", "predicted_fatalities", "probability"]],
@@ -60,8 +67,7 @@ def create_landing_page():
     month_id = CANONICAL_MONTH_IDS[0]
     variant = "baseline"
     df = loader.get_grid_summary(month_id, variant)
-    geojson = loader.get_geojson()
-    fig = build_map_figure(df, geojson, "linear")
+    fig = build_map_figure(df, "linear")
 
     return html.Div([
         html.H2("Grid-Cell Conflict Forecast Explanations"),

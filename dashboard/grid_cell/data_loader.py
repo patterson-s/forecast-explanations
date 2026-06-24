@@ -1,5 +1,4 @@
 import os
-import json
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -8,7 +7,6 @@ import psycopg2
 from dotenv import dotenv_values
 
 _ENV_PATH = Path(__file__).parent.parent.parent / ".env"
-_GEOJSON_PATH = Path(__file__).parent / "assets" / "grid_cells.geojson"
 
 # The 3 horizons actually used in the Sept 2025 submission (3/6/12 months out).
 CANONICAL_MONTH_IDS = [552, 555, 561]
@@ -40,19 +38,12 @@ def _get_database_url() -> str:
 class GridForecastDataLoader:
     def __init__(self):
         self.database_url = _get_database_url()
-        self._geojson: Optional[dict] = None
         self._historical: Optional[pd.DataFrame] = None
         self._grid_meta: Optional[pd.DataFrame] = None
         self._forecast_cache: Dict[Tuple[int, str], pd.DataFrame] = {}
 
     def _connect(self):
         return psycopg2.connect(self.database_url)
-
-    def get_geojson(self) -> dict:
-        if self._geojson is None:
-            with open(_GEOJSON_PATH, "r", encoding="utf-8") as f:
-                self._geojson = json.load(f)
-        return self._geojson
 
     def _load_grid_meta(self) -> pd.DataFrame:
         if self._grid_meta is None:
