@@ -2,6 +2,7 @@ services:
   - type: web
     name: fast-grid-map
     runtime: python
+    plan: free
     rootDir: dashboard/grid_cell
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:server
