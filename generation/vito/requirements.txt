@@ -1,0 +1,7 @@
+pandas>=2.0
+numpy>=1.24
+pyarrow>=12.0
+geopandas>=1.0
+shapely>=2.0
+cohere>=5.0
+python-dotenv>=1.0
